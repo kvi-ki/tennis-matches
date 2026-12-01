@@ -1,48 +1,73 @@
-import { defineConfig, devices } from 'next/experimental/testmode/playwright';
-import 'dotenv/config';
+import { defineConfig, devices } from '@playwright/test';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 
-/**
- * See https://playwright.dev/docs/test-configuration.
- */
+const PORT = 3417;
+
+const WRITES = '**/results.spec.ts';
+
+const iPhone = { ...devices['iPhone 13'], browserName: 'chromium' as const };
+
+const desktop = devices['Desktop Chrome'];
+
+process.env.E2E_LEAGUE_DATA_FILE ??= path.join(
+  mkdtempSync(path.join(tmpdir(), 'tennis-e2e-')),
+  'leagueData.json'
+);
 
 export default defineConfig({
-  testDir: './tests',
-  testMatch: ['**/*.spec.tsx'],
+  testDir: './tests/e2e',
+  testMatch: '**/*.spec.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  retries: 1,
-  timeout: 30000, // Global timeout for each test
+  retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 1 : undefined,
-  reporter: 'html',
+  reporter: 'list',
   use: {
-    /* Base URL to use in actions like `await page.goto('/')`. */
-    baseURL: 'http://localhost:3000',
-    trace: 'on-first-retry',
-    storageState: undefined,
-    headless: true
+    baseURL: `http://localhost:${PORT}`,
+    trace: 'on-first-retry'
   },
-  testIgnore: ['**/*.test.tsx'],
   webServer: {
-    command: 'pnpm dev',
-    port: 3000,
-    reuseExistingServer: true
-    // url: 'http://127.0.0.1:3000',
+    command: `pnpm exec next build && pnpm exec next start --port ${PORT}`,
+    url: `http://localhost:${PORT}`,
+    reuseExistingServer: false,
+    timeout: 120_000,
+    env: {
+      LEAGUE_DATA_FILE: process.env.E2E_LEAGUE_DATA_FILE,
+      GITHUB_TOKEN: '',
+      ALLOW_PHONE_SIGN_IN: 'true',
+      SESSION_SECRET: 'e2e-session-secret',
+      PLAYERS: JSON.stringify({
+        '600000001': {
+          name: 'Javier Salinas',
+          email: 'javier@example.com',
+          admin: true
+        },
+        '600000002': {
+          name: 'Alejandro Rodriguez',
+          email: 'alejandro@example.com'
+        },
+        '600000003': { name: 'Marc Ramon', email: 'marc@example.com' },
+        '600000004': { name: 'Daniel Chismol', email: 'daniel@example.com' }
+      })
+    }
   },
-
   projects: [
+    { name: 'iPhone 13', use: iPhone, testIgnore: WRITES },
+    { name: 'Desktop Chrome', use: desktop, testIgnore: WRITES },
+    // Tests that write results run one at a time, after the rest, on a fresh copy of the data.
     {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'] }
+      name: 'iPhone 13 · resultados',
+      use: iPhone,
+      testMatch: WRITES,
+      dependencies: ['iPhone 13', 'Desktop Chrome']
     },
-
     {
-      name: 'firefox',
-      use: { ...devices['Desktop Firefox'] }
-    },
-
-    {
-      name: 'webkit',
-      use: { ...devices['Desktop Safari'] }
+      name: 'Desktop Chrome · resultados',
+      use: desktop,
+      testMatch: WRITES,
+      dependencies: ['iPhone 13 · resultados']
     }
   ]
 });
