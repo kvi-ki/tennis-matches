@@ -1,4 +1,4 @@
-import { divisionOf, sideOf } from './league';
+import { sideOf } from './league';
 import { opponent, parseScore } from './score';
 import { currentSeason, Season } from './seasons';
 import { standings } from './standings';
@@ -80,7 +80,12 @@ export type PlayerStats = {
   divisionSummary: DivisionSummary | undefined;
 };
 
-type Played = { season: Season; month: string; division: Division };
+type Played = {
+  season: Season;
+  month: string;
+  division: Division;
+  divisions: Division[];
+};
 
 export const playerStats = (
   seasons: Season[],
@@ -115,9 +120,19 @@ export const playerStats = (
 const playedBy = (seasons: Season[], name: string): Played[] =>
   seasons.flatMap((season) =>
     season.months.flatMap((month) => {
-      const division = divisionOf(month, name);
-      return division ? [{ season, month: month.month, division }] : [];
+      const divisions = month.monthData.filter((division) =>
+        division.players.includes(name)
+      );
+      if (divisions.length === 0) return [];
+      return [
+        { season, month: month.month, division: highest(divisions), divisions }
+      ];
     })
+  );
+
+const highest = (divisions: Division[]) =>
+  divisions.reduce((best, division) =>
+    Number(division.division) < Number(best.division) ? division : best
   );
 
 const appearanceOf = ({ season, month, division }: Played): Appearance => ({
@@ -127,16 +142,19 @@ const appearanceOf = ({ season, month, division }: Played): Appearance => ({
 });
 
 const matchesIn = (played: Played, name: string): PlayerMatch[] =>
-  [...played.division.matches]
-    .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''))
-    .flatMap((match) => {
+  played.divisions
+    .flatMap((division) =>
+      division.matches.map((match) => ({ division, match }))
+    )
+    .sort((a, b) => (a.match.date ?? '').localeCompare(b.match.date ?? ''))
+    .flatMap(({ division, match }) => {
       const side = sideOf(match, name);
       const score = side && parseScore(match.score);
       if (!side || !score) return [];
       const other = opponent(side);
       return [
         {
-          ...appearanceOf(played),
+          ...appearanceOf({ ...played, division }),
           match,
           opponent: match[other],
           won: score.winner === side,
@@ -163,38 +181,42 @@ const summaryOf = (matches: PlayerMatch[]): PlayerSummary => {
 
 const sum = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0);
 
-const placeIn = (division: Division, name: string) => {
-  const rows = standings(division);
-  const index = rows.findIndex((row) => row.name === name);
-  return { position: index + 1, row: rows[index] };
+const rowIn = (division: Division, name: string) =>
+  standings(division).find((row) => row.name === name)!;
+
+const positionIn = (division: Division, name: string) =>
+  standings(division).findIndex((row) => row.name === name) + 1;
+
+const recordOf = ({ divisions }: Played, name: string) => {
+  const rows = divisions.map((division) => rowIn(division, name));
+  return {
+    pg: sum(rows.map(({ pg }) => pg)),
+    pp: sum(rows.map(({ pp }) => pp)),
+    dif: sum(rows.map(({ dif }) => dif))
+  };
 };
 
 const trajectoryOf = (played: Played[], name: string): TrajectoryRow[] =>
   played.map((month, index) => {
-    const { position, row } = placeIn(month.division, name);
+    const { pg, pp } = recordOf(month, name);
     const previous = played[index - 1];
     return {
       ...appearanceOf(month),
-      position,
-      pg: row.pg,
-      pp: row.pp,
+      position: positionIn(month.division, name),
+      pg,
+      pp,
       change: previous ? changeBetween(previous.division, month.division) : null
     };
   });
 
-const monthlyRowOf = (played: Played, name: string): MonthlyRow => {
-  const { position, row } = placeIn(played.division, name);
-  return {
-    seasonId: played.season.id,
-    month: played.month,
-    label: monthLabel(played.season.id, played.month),
-    division: Number(played.division.division),
-    position,
-    pg: row.pg,
-    pp: row.pp,
-    dif: row.dif
-  };
-};
+const monthlyRowOf = (played: Played, name: string): MonthlyRow => ({
+  seasonId: played.season.id,
+  month: played.month,
+  label: monthLabel(played.season.id, played.month),
+  division: Number(played.division.division),
+  position: positionIn(played.division, name),
+  ...recordOf(played, name)
+});
 
 // Every Spanish month name starts with its usual three-letter abbreviation.
 const monthLabel = (seasonId: string, month: string) =>

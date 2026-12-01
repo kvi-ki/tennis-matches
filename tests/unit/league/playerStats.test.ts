@@ -136,8 +136,8 @@ describe('playerStats', () => {
       {
         month: 'Mayo',
         division: '4',
-        position: 3,
-        pg: 1,
+        position: 2,
+        pg: 2,
         pp: 0,
         change: 'down'
       },
@@ -211,7 +211,7 @@ describe('playerStats', () => {
     });
   });
 
-  it('lists the matches newest first, leaving out an unreadable score', () => {
+  it('lists the matches newest first', () => {
     const stats = playerStats(history, 'Javier Tejedo', 'all')!;
 
     expect(
@@ -241,6 +241,14 @@ describe('playerStats', () => {
         jc: 6
       },
       {
+        month: 'Mayo',
+        opponent: 'Estefania Garcia',
+        score: '6-5 - WO',
+        won: false,
+        jf: 5,
+        jc: 6
+      },
+      {
         month: 'Marzo',
         opponent: 'Daniel Meroño',
         score: '7-9',
@@ -258,14 +266,29 @@ describe('playerStats', () => {
       }
     ]);
     expect(stats.summary).toEqual({
-      pj: 4,
+      pj: 5,
       pg: 3,
-      pp: 1,
-      winRate: 3 / 4,
-      jf: 34,
-      jc: 24,
-      dif: 10
+      pp: 2,
+      winRate: 3 / 5,
+      jf: 39,
+      jc: 30,
+      dif: 9
     });
+  });
+
+  it('leaves out a match with an unreadable score', () => {
+    const seasons = [
+      season('2026', true, {
+        Febrero: division('1', [
+          { player1: 'Ana', player2: 'Bea', score: '9-1' },
+          { player1: 'Ana', player2: 'Carla', score: '6-5 - (abandono)' }
+        ])
+      })
+    ];
+
+    const matches = playerStats(seasons, 'Ana', 'all')!.matches;
+
+    expect(matches.map(({ opponent }) => opponent)).toEqual(['Bea']);
   });
 
   it('orders the matches of a month by date, the undated ones being older', () => {
@@ -411,23 +434,76 @@ describe('playerStats', () => {
     });
   });
 
-  it('keeps one division a month, the first listed, for a player in two', () => {
-    const may = playerStats(history, 'Jean-Marc Pinson', 'all')!.monthly.filter(
-      ({ label }) => label === 'May 25'
-    );
+  it('counts the matches of both divisions of a month played in two', () => {
+    const stats = playerStats(history, 'Jean-Marc Pinson', 'all')!;
 
-    expect(may).toEqual([
+    expect(
+      stats.matches
+        .filter(({ month }) => month === 'Mayo')
+        .map(({ division, opponent, won }) => ({ division, opponent, won }))
+    ).toEqual([
+      { division: '7', opponent: 'Joan Sagales', won: true },
+      { division: '7', opponent: 'Daniel Chismol', won: true },
+      { division: '7', opponent: 'Domènec Sobrevias', won: true },
+      { division: '5', opponent: 'Santi Martin', won: true },
+      { division: '5', opponent: 'Eduard Elias', won: true },
+      { division: '5', opponent: 'Juli Carrere', won: true },
+      { division: '5', opponent: 'Javi Campos', won: true }
+    ]);
+    expect(
+      stats.monthly.filter(({ label }) => label === 'May 25')
+    ).toEqual([
       {
         seasonId: '2025',
         month: 'Mayo',
         label: 'May 25',
         division: 5,
         position: 1,
-        pg: 4,
+        pg: 7,
         pp: 0,
-        dif: 24
+        dif: 43
       }
     ]);
+  });
+
+  it('places a player in two divisions in the highest, even when listed second', () => {
+    const seasons: Season[] = [
+      {
+        id: '2026',
+        current: true,
+        months: [
+          { month: 'Febrero', monthData: [division('4')] },
+          {
+            month: 'Marzo',
+            monthData: [
+              division('6', [{ player1: 'Ana', player2: 'Bea', score: '9-1' }]),
+              division('3', [{ player1: 'Dani', player2: 'Ana', score: '9-2' }])
+            ]
+          }
+        ]
+      }
+    ];
+
+    const stats = playerStats(seasons, 'Ana', 'all')!;
+
+    expect(stats.monthly[1]).toEqual({
+      seasonId: '2026',
+      month: 'Marzo',
+      label: 'Mar 26',
+      division: 3,
+      position: 2,
+      pg: 1,
+      pp: 1,
+      dif: 1
+    });
+    expect(stats.trajectory[0]).toMatchObject({
+      division: '3',
+      position: 2,
+      pg: 1,
+      pp: 1,
+      change: 'up'
+    });
+    expect(stats.divisionSummary).toMatchObject({ ups: 1, downs: 0 });
   });
 
   it('places the player in the division each month', () => {
