@@ -53,7 +53,7 @@ describe('FileStore', () => {
     await rm(dir, { recursive: true, force: true });
   });
 
-  const fileStore = (): LeagueStore => new FileStore(dataFile, seedFile);
+  const fileStore = (): LeagueStore => new FileStore(dataFile, seedFile, seed);
 
   it('copies the seed file the first time it reads', async () => {
     const store = fileStore();
@@ -123,6 +123,18 @@ describe('FileStore', () => {
       { month: 'Diciembre', monthData: [] },
       { month: 'Enero', monthData: [] }
     ]);
+  });
+
+  it('reads the bundled league when the data file cannot be created', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const bundled: League = [{ month: 'Diciembre', monthData: [] }];
+    const store = new FileStore(
+      path.join(seedFile, 'not-a-dir', 'leagueData.json'),
+      seedFile,
+      bundled
+    );
+
+    await expect(store.read()).resolves.toEqual(bundled);
   });
 
   it('is unavailable when the data file cannot be written', async () => {

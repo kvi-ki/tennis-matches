@@ -26,5 +26,6 @@ export const getLeagueStore = (
       )
     : new FileStore(
         path.resolve(env.LEAGUE_DATA_FILE || '.data/leagueData.json'),
-        path.resolve('public/leagueData.json')
+        path.resolve('public/leagueData.json'),
+        bundled
       );

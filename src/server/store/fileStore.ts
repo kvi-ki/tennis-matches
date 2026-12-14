@@ -24,11 +24,23 @@ const oneAtATime = <T>(file: string, task: () => Promise<T>): Promise<T> => {
 export class FileStore implements LeagueStore {
   constructor(
     private readonly file: string,
-    private readonly seedFile: string
+    private readonly seedFile: string,
+    private readonly bundled: League
   ) {}
 
   read(): Promise<League> {
-    return oneAtATime(this.file, () => this.readOrSeed());
+    return oneAtATime(this.file, async () => {
+      try {
+        return await this.readOrSeed();
+      } catch (error) {
+        // Read-only disks (Vercel without GITHUB_TOKEN): show the bundled league.
+        console.error(
+          'FileStore: reading failed, using the bundled league',
+          error
+        );
+        return this.bundled;
+      }
+    });
   }
 
   update<E>(change: LeagueChange<E>): Promise<Result<League, E | StoreError>> {
