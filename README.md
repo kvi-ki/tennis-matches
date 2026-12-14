@@ -30,7 +30,7 @@ pnpm dev          # http://localhost:3000
 
 ## Publicar
 
-Vercel despliega cada push a `main` en `tennis-matches.vercel.app`. Los resultados se guardan como commits en `public/leagueData.json` y la web los lee de GitHub en cada petición; `vercel.json` se salta el build cuando los commits desde el último despliegue solo tocan ese fichero, así que registrar resultados no redespliega.
+Vercel despliega cada push a `main` en `tennis-matches.vercel.app`. Los resultados se guardan como commits en `public/leagueData.json` y la web los lee de GitHub en cada petición. Cada cambio en ese fichero también redespliega, así que sin `GITHUB_TOKEN` la web muestra la copia del último despliegue.
 
 ### Lista de jugadores
 
@@ -62,12 +62,12 @@ Un token de GitHub con escritura en `kvi-ki/tennis-matches`. Un token _fine-grai
 | `LEAGUE_TITLE`        | p. ej. `Liga Social Tenis`                                                                                             |
 | `ALLOW_PHONE_SIGN_IN` | `true` (se entra solo con el móvil)                                                                                    |
 
-Tras cambiar variables hay que redesplegar (Vercel → Deployments → ⋯ → Redeploy). Si no hay código nuevo desde el último despliegue, el _Ignored Build Step_ lo cancelaría: desmarca «Use project's Ignore Build Step» en ese diálogo.
+Tras cambiar variables hay que redesplegar (Vercel → Deployments → ⋯ → Redeploy).
 
 ### Comprobar tras desplegar
 
 1. Abre `tennis-matches.vercel.app` y entra con tu móvil.
-2. Registra un resultado de prueba: aparece un commit en `main` en GitHub, y en Vercel su despliegue sale cancelado por el _Ignored Build Step_.
+2. Registra un resultado de prueba: aparece un commit en `main` en GitHub, y Vercel lo despliega.
 3. Bórralo como admin (otro commit).
 
 ### Iframe del club
