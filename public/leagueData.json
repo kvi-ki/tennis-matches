@@ -1648,6 +1648,11 @@
             "player1": "Javi Campos",
             "player2": "Santi Martin",
             "score": "4-9"
+          },
+          {
+            "player1": "Juanca Dellisola",
+            "player2": "Santi Martin",
+            "score": "7-7"
           }
         ]
       },
@@ -1918,6 +1923,117 @@
             "score": "9-6"
           }
         ]
+      }
+    ]
+  },
+  {
+    "month": "Diciembre",
+    "monthData": [
+      {
+        "division": "1",
+        "players": [
+          "Javier Salinas",
+          "Alfonso Pazos",
+          "Mateu Rodriguez",
+          "Alejandro Rodriguez",
+          "Jean-Marc Pinson"
+        ],
+        "matches": []
+      },
+      {
+        "division": "2",
+        "players": [
+          "Joan Real",
+          "Narcis Chaparro",
+          "Nacho Colom",
+          "Juli Carrere"
+        ],
+        "matches": []
+      },
+      {
+        "division": "3",
+        "players": [
+          "Cristian Galimany",
+          "Juanca Dellisola",
+          "Feliu Planchat",
+          "Daniel Meroño"
+        ],
+        "matches": []
+      },
+      {
+        "division": "4",
+        "players": [
+          "Miquel Liso",
+          "Javi Campos",
+          "Santi Martin",
+          "Jorge Herrero",
+          "Toni Pereiras"
+        ],
+        "matches": []
+      },
+      {
+        "division": "5",
+        "players": [
+          "Alberto Forcada",
+          "Sergi Escalera",
+          "Daniel Chismol",
+          "Derek Joseph"
+        ],
+        "matches": []
+      },
+      {
+        "division": "6",
+        "players": [
+          "Gonzalo Roca",
+          "Jordi Tomás",
+          "Sergi Broto",
+          "Gerasim Farafonov",
+          "Gustavo Twose"
+        ],
+        "matches": []
+      },
+      {
+        "division": "7",
+        "players": [
+          "Marc Ramon",
+          "Marc Guillén",
+          "Carlos Larrosa",
+          "Jordi Martinez",
+          "Rafael Guerrero"
+        ],
+        "matches": []
+      },
+      {
+        "division": "8",
+        "players": [
+          "Hugo Juanals",
+          "Jordi Roque",
+          "David Ferrus",
+          "Eduard Sarda"
+        ],
+        "matches": []
+      },
+      {
+        "division": "9",
+        "players": [
+          "Raúl Zafrilla",
+          "Manel Rodriguez",
+          "Josep Pons",
+          "Luis Collantes"
+        ],
+        "matches": []
+      },
+      {
+        "division": "10",
+        "players": [
+          "Alberto Puyada",
+          "Edu Diaz",
+          "Nico Gallegos",
+          "Elias Hadad",
+          "David Amorós",
+          "Alberto Cuadros"
+        ],
+        "matches": []
       }
     ]
   }
